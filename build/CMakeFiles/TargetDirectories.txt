@@ -1,0 +1,3 @@
+/home/dow/DOW/PCD_process/StairwayDetectionGUI/build/CMakeFiles/pcl_visualizer.dir
+/home/dow/DOW/PCD_process/StairwayDetectionGUI/build/CMakeFiles/edit_cache.dir
+/home/dow/DOW/PCD_process/StairwayDetectionGUI/build/CMakeFiles/rebuild_cache.dir

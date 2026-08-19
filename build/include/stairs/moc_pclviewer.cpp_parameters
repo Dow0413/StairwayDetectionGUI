@@ -1,0 +1,12 @@
+-I/usr/include/eigen3
+-I/usr/include/eigen3
+-I/usr/include/pcl-1.14
+-I/usr/include/eigen3
+-I/usr/include
+-I/usr/include/ni
+-I/usr/include/openni2
+-I/home/dow/DOW/PCD_process/StairwayDetectionGUI/include
+-DEIGEN_HAS_CXX17_OVERALIGN=0
+-o
+/home/dow/DOW/PCD_process/StairwayDetectionGUI/build/include/stairs/moc_pclviewer.cpp
+/home/dow/DOW/PCD_process/StairwayDetectionGUI/include/stairs/pclviewer.h

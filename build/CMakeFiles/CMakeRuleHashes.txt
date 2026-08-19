@@ -1,0 +1,4 @@
+# Hashes of file build rules.
+a909562cc93e918fd943ed3409ff87bb include/stairs/moc_floordialog.cpp
+14cafe0d45223a5ce9ce5b658c3a13b3 include/stairs/moc_pclviewer.cpp
+6c50d722c60b0018205e50a65de85a47 ui_pclviewer.h
