@@ -1324,6 +1324,8 @@ void PCLViewer::toggleShowZ()
 
 		if(viewer->contains ("zHighlight"))
 			viewer->removePointCloud ("zHighlight");
+		if(viewer->contains ("zSelHighlight"))
+			viewer->removePointCloud ("zSelHighlight");
 
 		viewer->loadCameraParameters (showZCameraFile);
 
@@ -1497,6 +1499,7 @@ void PCLViewer::pickZLineAt (int px, int py)
 	const float targetZ = (best == -2) ? showZGreenZ : showZLineHeights[best];
 	showZSelected = best;
 	highlightSelectedZLine ();
+	updateZHighlight ();
 
 	// Move the focal point onto the selected line's midpoint while keeping the
 	// current viewing direction and distance, so the line ends up screen-centred
@@ -1730,6 +1733,9 @@ void PCLViewer::applyCloudPointSize (int size)
 	if(viewer->contains ("zHighlight"))
 		viewer->setPointCloudRenderingProperties (pcl::visualization::PCL_VISUALIZER_POINT_SIZE,
 		                                          size + 3, "zHighlight");
+	if(viewer->contains ("zSelHighlight"))
+		viewer->setPointCloudRenderingProperties (pcl::visualization::PCL_VISUALIZER_POINT_SIZE,
+		                                          size + 3, "zSelHighlight");
 	ui->qvtkWidget->update ();
 }
 
@@ -1778,43 +1784,65 @@ void PCLViewer::revertCloudConfig ()
 	applyCloudPointSize (cloudPointSize);
 }
 
-// Highlights the displayed points sitting at the green free line's height, so
-// the structure belonging to a Z value is immediately visible. Pure overlay
-// cloud drawn in bright red on top: the displayed cloud itself is untouched.
+// Collects the displayed points within tol of the given Z into dst, colored.
+static void collectZBand (const PointCloudC::Ptr &src, float z, float tol,
+                          unsigned char r, unsigned char g, unsigned char b,
+                          PointCloudC::Ptr &dst)
+{
+	if(!src || src->empty ())
+		return;
+	dst->reserve (src->size () / 8 + 1);
+	for(size_t i = 0; i < src->size (); i++)
+	{
+		const PointTC &p = src->points[i];
+		if(std::fabs (p.z - z) <= tol)
+		{
+			PointTC q = p;
+			q.r = r;
+			q.g = g;
+			q.b = b;
+			dst->points.push_back (q);
+		}
+	}
+	dst->width = static_cast<uint32_t>(dst->points.size ());
+	dst->height = 1;
+	dst->is_dense = src->is_dense;
+}
+
+// Highlights the displayed points sitting at the green free line's height
+// (bright red) and, when a purple floor line is selected, the points at that
+// line's height (yellow). Pure overlay clouds drawn on top: the displayed
+// cloud itself is untouched.
 void PCLViewer::updateZHighlight()
 {
 	if(!showZActive)
 		return;
 
-	PointCloudC::Ptr highlight (new PointCloudC);
-	if(visibleCloud && !visibleCloud->empty ())
-	{
-		const float tol = 0.05f;   // matches the green line's default step
-		highlight->reserve (visibleCloud->size () / 8 + 1);
-		for(size_t i = 0; i < visibleCloud->size (); i++)
-		{
-			const PointTC &src = visibleCloud->points[i];
-			if(std::fabs (src.z - showZGreenZ) <= tol)
-			{
-				PointTC p = src;
-				p.r = 255;
-				p.g = 0;
-				p.b = 0;
-				highlight->points.push_back (p);
-			}
-		}
-		highlight->width = static_cast<uint32_t>(highlight->points.size ());
-		highlight->height = 1;
-		highlight->is_dense = visibleCloud->is_dense;
-	}
+	const float tol = 0.05f;   // matches the green line's default step
 
+	PointCloudC::Ptr greenBand (new PointCloudC);
+	if(visibleCloud)
+		collectZBand (visibleCloud, showZGreenZ, tol, 255, 0, 0, greenBand);
 	if(viewer->contains ("zHighlight"))
 		viewer->removePointCloud ("zHighlight");
-	if(!highlight->empty ())
+	if(!greenBand->empty ())
 	{
-		viewer->addPointCloud (highlight, "zHighlight");
+		viewer->addPointCloud (greenBand, "zHighlight");
 		viewer->setPointCloudRenderingProperties (pcl::visualization::PCL_VISUALIZER_POINT_SIZE,
 		                                          cloudPointSize + 3, "zHighlight");
+	}
+
+	PointCloudC::Ptr selBand (new PointCloudC);
+	const int sel = showZSelected;   // >= 0: a purple floor line is selected
+	if(visibleCloud && sel >= 0 && sel < static_cast<int>(showZLineHeights.size ()))
+		collectZBand (visibleCloud, showZLineHeights[sel], tol, 255, 255, 0, selBand);
+	if(viewer->contains ("zSelHighlight"))
+		viewer->removePointCloud ("zSelHighlight");
+	if(!selBand->empty ())
+	{
+		viewer->addPointCloud (selBand, "zSelHighlight");
+		viewer->setPointCloudRenderingProperties (pcl::visualization::PCL_VISUALIZER_POINT_SIZE,
+		                                          cloudPointSize + 3, "zSelHighlight");
 	}
 }
 
